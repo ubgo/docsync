@@ -6,6 +6,7 @@ import (
 	"github.com/ubgo/docsync/internal/keypath"
 
 	"github.com/ubgo/docsync/block"
+	"github.com/ubgo/docsync/pick"
 	"github.com/ubgo/docsync/sentence"
 )
 
@@ -120,6 +121,17 @@ func bindConfig(o occurrence, lines []string, yaml bool, carriers map[int]bool, 
 	kind := block.KindKey
 	if symbol == "" {
 		kind = block.KindLine
+	}
+	if kind == block.KindKey && end == start && !o.dir.Has(block.KeyPick) {
+		// A one-line key with no pick= is its value (§10, §11), set here by
+		// the tier that knows the line is `key = value`. It was set by the
+		// scanner after extraction, for every key of every tier, so a YAML
+		// or TOML value its tier had already read was read again as a line:
+		// `http://example.com:8080` became `//example.com:8080` (bug 170).
+		// A pick= is applied by the scanner to the line, as it always was.
+		if v, ok := pick.KeyValue(content); ok {
+			content, hashed = v, v
+		}
 	}
 	def := newDef(o.dir, id, kind, symbol, block.Position{Start: start, End: end}, o.pos, o.carrier, content)
 	def.Block.SetContentHashed(content, hashed)

@@ -114,7 +114,7 @@ setup
 sedi '1s/extract=[0-9]*/extract=1/' .ds/ledger.tsv; sedi '1s/extract=[0-9]*/extract=1/' .ds/refs.tsv
 ck "a rule 1 ledger is warned about, not refused" "older extraction rule" "$(ds check 2>&1)"
 ds scan >/dev/null 2>&1
-ck "the next scan restamps it under the current rule" "extract=5" "$(head -1 .ds/ledger.tsv)"
+ck "the next scan restamps it under the current rule" "extract=6" "$(head -1 .ds/ledger.tsv)"
 
 echo; echo "  ---- $pass passed, $fail failed ----"
 [ "$fail" -eq 0 ]

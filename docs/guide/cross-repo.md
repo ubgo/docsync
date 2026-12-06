@@ -36,7 +36,7 @@ repos = ["github.com/org/docs", "github.com/org/api"]
 default_branch = "main"
 ```
 
-The keys are `name` and `repos` (both required), `default_branch` (the only branch `publish` runs from; `main` when unset), `index`, and `stale_after_commits`. Each repository finds the index through its own `workspace` key; `index` names the canonical one, and a repository whose `workspace` is a different git URL is warned that it is reading the wrong index (a local directory is not compared, since its path says nothing about which repository it is a copy of). `stale_after_commits = N` warns a repository that published, from every command that loads the workspace, once its default branch is more than N commits past what it published, with `index for docs is 14 commits behind main (workspace.stale_after_commits = 10)` and the `ds publish` that fixes it. Only that repository has the history to count commits, so other repositories hear about an old publish by age alone (`index for docs is N days old`, after seven days without a publish). The `[workspace.id]` and `[workspace.env]` tables are refused as not implemented yet. A repository's name in the index is the last segment of its URL, so two listed repositories with the same last segment are refused when the file loads. Without a git remote, a repository's name is its directory name, and `publish` requires that name to be listed.
+The keys are `name` and `repos` (both required), `default_branch` (the only branch `publish` runs from; `main` when unset), `index`, and `stale_after_commits`. Each repository finds the index through its own `workspace` key; `index` names the canonical one, and a repository whose `workspace` is a different git URL is warned that it is reading the wrong index (a local directory is not compared, since its path says nothing about which repository it is a copy of). `stale_after_commits = N` warns a repository that published, from every command that loads the workspace, once its default branch is more than N commits past what it published, with `index for docs is 14 commits behind main (workspace.stale_after_commits = 10)` and the `ds publish` that fixes it. Only that repository has the history to count commits, so other repositories hear about an old publish by age alone (`index for docs is N days old`, after seven days without a publish). The `[workspace.id]` and `[workspace.env]` tables are refused as not implemented yet. A repository's name in the index is the last segment of its URL, so two listed repositories with the same last segment are refused when the file loads. Without a git remote, a repository's name is the directory name of its main working tree (the same from every `git worktree` of it), and `publish` requires that name to be listed.
 
 Each repository then points at the index from its own config. The key is top-level, so it goes above the first `[table]`. This is the config `ds init` wrote in the docs repository, with that one line added:
 
@@ -128,7 +128,7 @@ REPO  COMMIT   PUBLISHED             DEFS  REFS
 docs  61a2c79  2026-10-01T03:33:50Z  1     0
   + backoff-zztatnzq now cited at b0f1c95
 $ cat .ds/foreign.tsv
-# docsync foreign format=2 extract=5 repo=api commit= scanned_at=2026-10-01T03:34:01Z
+# docsync foreign format=2 extract=6 repo=api commit= scanned_at=2026-10-01T03:34:01Z
 id	repo	commit	kind	file	symbol	lines	hash	owner	stability	env	args
 backoff-zztatnzq	docs	61a2c79	section	spec/retries.md	Backoff	4-6	b0f1c9545a72b6ca037227506866f872c2921fc7ba489d88dbd1dfc20fd37e8a		stable		id=backoff-zztatnzq repo=docs
 $ git add -A && git commit -qm retry
@@ -433,9 +433,14 @@ perl -pi -e 's/^mode = "build"/mode = "repo"/' .ds/config.toml
 ds scan
 -->
 
-`ds refresh` then writes each block-position citation's current content between the directive and a closing marker that carries the block's short hash:
+Until `ds refresh` has written a copy, the page shows no code under the citation, so `ds check` fails it. `ds refresh` then writes each block-position citation's current content between the directive and a closing marker that carries the block's short hash:
 
 ~~~~console
+$ ds check
+docs/limits.md
+  5	error    stale              no copy written under the citation yet
+      fix: the copy of maxbody-k7m2p4xq under docs/limits.md:5 was never written; run `ds refresh`
+1 error
 $ ds refresh
 1 repo-mode copies rewritten
 0 moved; ledger unchanged
@@ -464,7 +469,7 @@ perl -pi -e 's/1 << 20/2 << 20/' limits.go
 ds scan
 -->
 
-`ds check` compares each copy with its source. A copy whose source moved on is `stale`; a copy someone edited by hand is `tampered`. Both are fixed by `ds refresh`, which never needs a human to type a fence:
+`ds check` compares each copy with its source. A copy whose source moved on is `stale`, and so is a citation whose copy `ds refresh` never wrote (`no copy written under the citation yet`), since the page shows no code until it does; a copy someone edited by hand is `tampered`. All are fixed by `ds refresh`, which never needs a human to type a fence:
 
 ```console
 $ ds check                    # after MaxBody changed to 2 << 20 and a scan

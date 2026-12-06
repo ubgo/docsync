@@ -623,10 +623,10 @@ func (a *App) tiers() []string {
 	return append(out, reg.Names()...)
 }
 
-// repoName is the last path element of the root, or the workspace-declared
-// name once workspaces exist; it labels rows in a merged index. Abs fails
-// only when the working directory is gone, in which case Base of the
-// relative path is the best label there is.
+// repoName is the last path element of the root: the name of last resort,
+// for a repository with no remote and no git (App.repoName has the order).
+// Abs fails only when the working directory is gone, in which case Base of
+// the relative path is the best label there is.
 func repoName(dir string, _ config.Config) string {
 	abs, _ := filepath.Abs(dir)
 	return filepath.Base(abs)

@@ -53,7 +53,7 @@ config          ok    spec 1.0, prefix ds
 glob **         ok    3 files
 glob docs/**    ok    1 files
 glob README.md  WARN  matches no files
-extractors      ok    sql, python, javascript, tsx, typescript, go, hcl, toml, yaml, markdown, document, config, code, text
+extractors      ok    sql, python, javascript, tsx, typescript, go, hcl, toml, yaml, markdown, document, config, jsonc, code, text
 ledger          ok    format 2
 git             ok    HEAD 18d7b18
 gitignore       ok    machine-local state excluded
@@ -173,7 +173,7 @@ This is every state in `check.StateValues`, with the severity and fix the code a
 | `out of sync` | error | with `--resolve`, a copy's hash differs from its truth's | run the sync job, then ack the runbooks |
 | `stale copy` | error | with `--resolve`, after the truth was rotated, a copy still holds its previous value | run the sync job of that copy |
 | `rotated` | warning | with `--resolve` and `store_hash`, the truth changed since its hash was stored | run the syncs of its copies, ack the runbooks |
-| `stale` | error | a repo-mode copy was rendered from an older version of its block | `ds refresh`; if refresh says it skipped the copy, see below |
+| `stale` | error | a repo-mode copy was rendered from an older version of its block, or was never written (`no copy written under the citation yet`) | `ds refresh`; if refresh says it skipped the copy, see below |
 | `tampered` | error | a repo-mode copy was edited by hand | edit the source block, then `ds refresh` |
 | `unscanned` | error | a file that held citations or blocks could not be read this time (too large, a line too long outside prose, binary, unreadable); its last state is kept | make it readable, or raise the `[scan.limits]` value named |
 
@@ -571,24 +571,24 @@ maxretries-ybq9jjbb@internal/limits.go:12 -> maxretries-ydsm7jm6
 
 ### A newer extraction rule
 
-Hashes are only comparable when computed under the same extraction rules, so every ledger records its rule (`extract=` on line 1). A `ds` older than the one that wrote the ledger refuses to touch it, `ds scan` included, rather than rewriting it under the older rule. Here line 1 of the ledger was edited to claim rule 6:
+Hashes are only comparable when computed under the same extraction rules, so every ledger records its rule (`extract=` on line 1). A `ds` older than the one that wrote the ledger refuses to touch it, `ds scan` included, rather than rewriting it under the older rule. Here line 1 of the ledger was edited to claim rule 7:
 
 <!-- doctest
 ds scan
 cp .ds/ledger.tsv ../ledger.bak
-perl -pi -e 's/extract=5/extract=6/ if $. == 1' .ds/ledger.tsv
+perl -pi -e 's/extract=6/extract=7/ if $. == 1' .ds/ledger.tsv
 -->
 
 ```console
 $ ds check
-ds: docsync: recorded under a newer extraction rule than this build implements: ledger.tsv says extract=6, this build implements rule 5; upgrade ds (`ds update`) to the release that wrote it, and use the same version in CI
+ds: docsync: recorded under a newer extraction rule than this build implements: ledger.tsv says extract=7, this build implements rule 6; upgrade ds (`ds update`) to the release that wrote it, and use the same version in CI
 ```
 
 <!-- doctest
 cp ../ledger.bak .ds/ledger.tsv
 -->
 
-The fix is to upgrade `ds` (and to pin the same version in CI as on laptops). 0.1.10 moved the rule from 1 to 5, so after anyone runs `ds scan` with 0.1.10 or later, every older `ds` on the repository refuses it this way. Repositories created with builds from before the first release recorded `extract=2` to `4`; those numbers are never used for a rule, so such a repository reads as an older rule. An older rule than the build is the normal upgrade path: `ds check` warns, `ds doctor` shows `WARN`, the next `ds scan` rewrites the files, and the affected citations report as changed once and are acked with a note.
+The fix is to upgrade `ds` (and to pin the same version in CI as on laptops). 0.1.10 moved the rule from 1 to 5 and 0.1.11 to 6, so after anyone runs `ds scan` with 0.1.11 or later, every older `ds` on the repository refuses it this way. Repositories created with builds from before the first release recorded `extract=2` to `4`; those numbers are never used for a rule, so such a repository reads as an older rule. An older rule than the build is the normal upgrade path: `ds check` warns, `ds doctor` shows `WARN`, the next `ds scan` rewrites the files, and the affected citations report as changed once and are acked with a note.
 
 ### CI fails on a citation of another repository
 

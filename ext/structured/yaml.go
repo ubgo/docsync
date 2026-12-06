@@ -21,6 +21,7 @@ import (
 	"github.com/ubgo/docsync/block"
 	"github.com/ubgo/docsync/directive"
 	"github.com/ubgo/docsync/extract"
+	"github.com/ubgo/docsync/pick"
 	"gopkg.in/yaml.v3"
 )
 
@@ -85,6 +86,14 @@ func def(d directive.Directive, id string, e entry, pos block.Position, lines []
 		// The hash leaves out a nested key's carrier, so anchoring a child
 		// never rehashes the map that holds it (extract.HashedJoin).
 		b.SetContentHashed(strings.Join(lines[e.start-1:e.end], "\n"), extract.HashedJoin(lines, e.start, e.end, carriers))
+		if e.start == e.end && !d.Has(block.KeyPick) {
+			// A flow collection on its key's line (`hosts: [a, b]`) is
+			// its value, `[a, b]`, as a line-mode key is. The scanner set
+			// it for every key until bug 170; the tier does now.
+			if v, ok := pick.KeyValue(b.Content); ok {
+				b.SetContent(v)
+			}
+		}
 	}
 	return extract.Def{Directive: d, Block: b}
 }

@@ -202,7 +202,7 @@ Two settings in that file are there because the build fails without them, and th
 
 - **`beforeDefaultRemarkPlugins`, not `remarkPlugins`.** The transformer replaces the page's whole tree with the rendered one. Registered under `remarkPlugins`, which run after Docusaurus's own remark plugins, it would discard what they added, the page's table of contents among it, so it stops the build there with `remarkDocsync runs after Docusaurus's default remark plugins and would discard the page's table of contents; list it under beforeDefaultRemarkPlugins, not remarkPlugins`. Running it before the defaults lets Docusaurus process the rendered page as if it had been written that way.
 - **`markdown: { format: 'detect' }`.** Docusaurus parses `.md` files as MDX by default, and MDX rejects HTML comments, so a page with a block-form directive such as `<!-- ds:block id=sess-save -->` fails to parse before the plugin ever sees it. With `detect`, `.md` files are CommonMark and `.mdx` files stay MDX. Link-form directives (`[30](ds:cfg?id=sess-ttl)`) parse either way.
-- **`sourceUrl`.** A rendered block carries a caption linking to its source, such as `store/session.go#L7-L9`, a path in the repository that is not a page of the site, and Docusaurus's broken-link check (`onBrokenLinks: 'throw'`, the default) would stop the build on it. The plugin makes each such link `sourceUrl` plus the file's repository path; without `sourceUrl` it keeps the link text and drops the link, so the default broken-link check still passes. A `[check] permalink` template in `.ds/config.toml` makes `ds render` write absolute links instead, and the plugin leaves those alone.
+- **`sourceUrl`.** A rendered block carries a caption linking to its source, such as `store/session.go#L7-L9`, a path in the repository that is not a page of the site, and Docusaurus's broken-link check (`onBrokenLinks: 'throw'`, the default) would stop the build on it. The plugin makes each such link `sourceUrl` plus the file's repository path, keeping the `?plain=1` that `ds render` adds to a link into a markdown file (on github.com a line anchor works only in a rendered file's plain view); without `sourceUrl` it keeps the link text and drops the link, so the default broken-link check still passes. A `[check] permalink` template in `.ds/config.toml` makes `ds render` write absolute links instead, and the plugin leaves those alone.
 
 `cwd` must be the repository root, because the plugin passes each page's path relative to it to `ds render`. Pages are rendered from the file on disk, so the docs must live inside that repository.
 
@@ -255,7 +255,7 @@ The minimal configuration is none, when `ds` is on `PATH` and the workspace fold
 ```yaml
 repos:
   - repo: https://github.com/ubgo/docsync
-    rev: ds/v0.1.10
+    rev: ds/v0.1.11
     hooks:
       - id: docsync-impact
         verbose: true

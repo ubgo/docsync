@@ -188,7 +188,7 @@ config          ok    spec 1.0, prefix ds
 glob **         ok    5 files
 glob docs/**    ok    1 files
 glob README.md  WARN  matches no files
-extractors      ok    sql, python, javascript, tsx, typescript, go, hcl, toml, yaml, markdown, document, config, code, text
+extractors      ok    sql, python, javascript, tsx, typescript, go, hcl, toml, yaml, markdown, document, config, jsonc, code, text
 ledger          ok    format 2
 git             ok    HEAD 3d17fb2
 gitignore       ok    machine-local state excluded
@@ -1197,7 +1197,7 @@ $ GITHUB_TOKEN=x GITHUB_REPOSITORY=org/demo ds github comment --dry-run --pr 7
 <!-- docsync:doc=docs/auth.md -->
 ### docsync: `docs/auth.md`
 
-- [line 3](https://github.com/org/demo/blob/fe90cb5/docs/auth.md#L3) **unacked** `sessionttl-af9apb7y`: sessionttl-af9apb7y changed (value) since this sentence was acked
+- [line 3](https://github.com/org/demo/blob/fe90cb5/docs/auth.md?plain=1#L3) **unacked** `sessionttl-af9apb7y`: sessionttl-af9apb7y changed (value) since this sentence was acked
   - still true: `ds ack sessionttl-af9apb7y --doc docs/auth.md --line 3 --note '…'`; otherwise: edit the sentence at docs/auth.md:3, then ack
 
   <details><summary>block diff</summary>

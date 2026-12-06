@@ -40,6 +40,8 @@ test('source links are unlinked without sourceUrl, and other links are left alon
       link('./other.md', 'doc'),
       link('#L1', 'anchor'),
       { type: 'emphasis', children: [link('a.go#L2-L3', 'nested')] },
+      link('guide.md?plain=1#L1-L3', 'markdown source'),
+      link('guide.md?tab=x#L1', 'other query'),
     ],
   }];
   const transformer = remarkDocsync.call(parsed(children), { exec: () => '', cwd: '/repo' });
@@ -50,6 +52,8 @@ test('source links are unlinked without sourceUrl, and other links are left alon
   assert.deepEqual(p[1], { type: 'text', value: 'x' });
   assert.deepEqual(p.slice(2, 6).map((n) => n.url), ['https://github.com/o/r/blob/s/a.go#L4-L6', '/docs/other#L1', './other.md', '#L1']);
   assert.deepEqual(p[6].children[0], { type: 'text', value: 'nested' });
+  assert.deepEqual(p[7], { type: 'text', value: 'markdown source' });
+  assert.equal(p[8].url, 'guide.md?tab=x#L1');
 });
 
 test('sourceUrl turns a source link into a link into the repository', () => {
@@ -58,7 +62,7 @@ test('sourceUrl turns a source link into a link into the repository', () => {
   fs.mkdirSync(path.join(repo, 'internal'));
   fs.writeFileSync(path.join(repo, 'internal', 'a.go'), 'package a\n');
   fs.writeFileSync(path.join(repo, 'docs', 'near.go'), 'package docs\n');
-  const children = [{ type: 'paragraph', children: [link('internal/a.go#L4-L6', 'a'), link('near.go#L1', 'page-relative'), link('gone.go#L1', 'missing')] }];
+  const children = [{ type: 'paragraph', children: [link('internal/a.go#L4-L6', 'a'), link('near.go#L1', 'page-relative'), link('gone.go#L1', 'missing'), link('guide.md?plain=1#L2-L5', 'markdown')] }];
   for (const sourceUrl of ['https://github.com/o/r/blob/main', 'https://github.com/o/r/blob/main/']) {
     const transformer = remarkDocsync.call(parsed(JSON.parse(JSON.stringify(children))), { exec: () => '', cwd: repo, sourceUrl });
     const tree = { type: 'root', children: [] };
@@ -67,6 +71,7 @@ test('sourceUrl turns a source link into a link into the repository', () => {
       'https://github.com/o/r/blob/main/internal/a.go#L4-L6',
       'https://github.com/o/r/blob/main/docs/near.go#L1',
       'https://github.com/o/r/blob/main/gone.go#L1',
+      'https://github.com/o/r/blob/main/guide.md?plain=1#L2-L5',
     ]);
   }
   fs.rmSync(repo, { recursive: true, force: true });

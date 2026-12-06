@@ -209,8 +209,9 @@ func TestSecretBlockCopyIsAProblemNotStale(t *testing.T) {
 }
 
 // In repo mode a copy refresh has not written yet has no region, and the
-// page still owes it: a bad range there is an error too, while a range that
-// fits is judged as in build mode (bug 136).
+// page still owes it: a bad range there is an error too (bug 136), and a
+// range that fits is a copy refresh would write, so it is stale until it
+// does (bug 166); it passed as ok, with no code on the page.
 func TestCopyRangeInRepoModeBeforeAnyCopy(t *testing.T) {
 	t.Parallel()
 	d := def("config-k7m2p4xq", "config.go", 5, structOf(45), nil)
@@ -218,8 +219,21 @@ func TestCopyRangeInRepoModeBeforeAnyCopy(t *testing.T) {
 	if f := lone(t, []block.Block{d}, blockCite(d, "1-46", nil), repo); f.State != StateRange || f.Severity != SeverityError {
 		t.Errorf("repo mode, no copy yet, lines=1-46 = %s %s", f.State, f.Severity)
 	}
-	if f := lone(t, []block.Block{d}, blockCite(d, "1-3", nil), repo); f.State != StateOK {
-		t.Errorf("repo mode, no copy yet, lines=1-3 = %s %s", f.State, f.Message)
+	if f := lone(t, []block.Block{d}, blockCite(d, "1-3", nil), repo); f.State != StateStale || f.Severity != SeverityError || f.Message != msgNoCopy || !strings.Contains(f.Remedy.Fix, "ds refresh") {
+		t.Errorf("repo mode, no copy yet, lines=1-3 = %s %s %s", f.State, f.Message, f.Remedy.Fix)
+	}
+	// Over the line cap, the cap is what to fix: refresh would write a
+	// caption with no code.
+	if f := lone(t, []block.Block{d}, blockCite(d, "", nil), repo); f.State != StateTooLarge {
+		t.Errorf("repo mode, no copy yet, over the cap = %s %s", f.State, f.Message)
+	}
+	// Without lines= too, and not in build mode, where a page owes no copy.
+	small := def("small-k7m2p4xq", "config.go", 5, structOf(3), nil)
+	if f := lone(t, []block.Block{small}, blockCite(small, "", nil), repo); f.State != StateStale || f.Message != msgNoCopy {
+		t.Errorf("repo mode, no copy yet = %s %s", f.State, f.Message)
+	}
+	if f := lone(t, []block.Block{small}, blockCite(small, "", nil), Options{}); f.State != StateOK {
+		t.Errorf("build mode, no copy = %s %s", f.State, f.Message)
 	}
 	link := blockCite(d, "1-46", nil)
 	link.Carrier = block.CarrierLink

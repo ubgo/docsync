@@ -238,7 +238,7 @@ func TestInitAndDoctor(t *testing.T) {
 	}
 	// Doctor: healthy, then each degraded row.
 	r = run(t, dir, v, "doctor")
-	if r.code != 0 || !strings.Contains(r.out, "HEAD abc1234") || !strings.Contains(r.out, "glob docs/**") || !strings.Contains(r.out, "markdown, document, config, code, text") {
+	if r.code != 0 || !strings.Contains(r.out, "HEAD abc1234") || !strings.Contains(r.out, "glob docs/**") || !strings.Contains(r.out, "markdown, document, config, jsonc, code, text") {
 		t.Errorf("doctor = %+v", r)
 	}
 	// A WARN is a degraded but working repo and does not fail the run.

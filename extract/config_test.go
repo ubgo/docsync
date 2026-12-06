@@ -42,10 +42,11 @@ func TestConfigYAML(t *testing.T) {
 		start, end int
 		content    string
 	}{
-		"auth-port-h3v8n2wd": {"auth.port", 3, 3, "  port: 8081             "},
-		"ttl-aaaaaaaa":       {"auth.session_ttl_days", 5, 5, "  session_ttl_days: 30"},
-		"deep-bbbbbbbb":      {"auth.nested.deep", 7, 7, "    deep: yes "},
-		"other-cccccccc":     {"other", 8, 8, "other: 1 "},
+		// A one-line key is its value, set by the tier (bug 170).
+		"auth-port-h3v8n2wd": {"auth.port", 3, 3, "8081"},
+		"ttl-aaaaaaaa":       {"auth.session_ttl_days", 5, 5, "30"},
+		"deep-bbbbbbbb":      {"auth.nested.deep", 7, 7, "yes"},
+		"other-cccccccc":     {"other", 8, 8, "1"},
 		"multi-dddddddd":     {"script", 10, 12, "script:\n  - echo one\n  - echo two"},
 	}
 	if len(d) != len(cases) {
@@ -104,7 +105,7 @@ func TestConfigEdgeCases(t *testing.T) {
 	if !d["r-aaaaaaaa"].Remote {
 		t.Error("remote def not flagged")
 	}
-	if c := d["c-cccccccc"]; c.Block.Pos.End != 4 || c.Block.Content != "C=3 " {
+	if c := d["c-cccccccc"]; c.Block.Pos.End != 4 || c.Block.Content != "3" {
 		t.Errorf("span clamped to file end: %+v", c.Block)
 	}
 	if len(f.Problems) != 2 {

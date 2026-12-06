@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-06
+
+A release of the `ds` binary and the `cli` module (0.1.11), the library (0.1.9) and `ext/structured` (0.1.3); `ext/treesitter` and `ext/records/sqlite` are unchanged. Fixes the findings of writing a product's guides in repo mode ([field report](docs/FIELD-FINDINGS-2026-12-06.md)), bugs 164 to 169, and bug 170, found while fixing them: JSONC files take directives, a repo-mode citation with no copy fails the check, a copy's caption names the lines it shows, links into markdown land on their line, a worktree writes the same `.ds` files as its main checkout, and a YAML, TOML or HCL value holding a colon is no longer cut at it. This release moves the extraction rule from 5 to 6: read Upgrading first.
+
+### Upgrading
+
+- The extraction rule is now 6. The first `ds check` after upgrading warns that the ledger was recorded under rule 5, and the next `ds scan` restamps it; after that scan a `ds` older than 0.1.11 refuses the repository, so upgrade every machine and CI job that runs `ds` on it together, and pin `v0.1.11` where you pin versions. The only hashes that change are those of a YAML, TOML or HCL value holding a colon or an equals sign after its first character, such as `url: http://example.com:8080` (bug 170): a citation of one reports `unacked … changed (value)` once, with the diff from the cut value to the whole one, and you ack it with a note.
+- Repo mode: every block-position citation that has no copy under it now fails `ds check` as `stale` until `ds refresh` writes it (bug 166), and a copy with `lines=` written by an older version, or one of a block defined in a markdown file, is `stale` until `ds refresh` rewrites its caption (bugs 167 and 168). Run `ds refresh` once after upgrading, then commit the pages.
+- A repository with no git remote is now named by its main working tree. A main checkout writes the name it always did; a `git worktree` of it writes the same name instead of its own directory's (bug 169).
+- Library users: use `ext/structured` 0.1.3 with the library at 0.1.9, which it requires. The scanner no longer sets a key's value, so `ext/structured` 0.1.2 with the library at 0.1.9 records a one-line YAML or TOML collection (`hosts: [a, b]`) as its whole line instead of its value.
+- A `.jsonc` or `.json5` file is read by the new `jsonc` tier. A `// ds:def` in one is now a def, and a `[x](ds:…)` link in one of its values is no longer a citation (only links in comments are). A remote def that binds such a file with `pick=file` and `lines=` can be replaced by a `ds:def` in the file itself, which follows the key when it moves.
+
+### Added
+
+- The `jsonc` tier for `.jsonc` and `.json5` files, which take `//` and `/* … */` comments. A `ds:def` binds the JSON value below it, as a YAML or TOML def binds a key: a member from its key to the end of its value, named by its key path (`server.port`, `workers[0]`), an array element by its index, and the top-level object or array whole. A scalar member's value is a fact (`ds facts`, `ds:cfg`), and `ds def path#key.path` and `ds def path:line` write the directive as a `//` comment above the value. Links are read in comments only, since the values are data (bug 164).
+- Fence languages for repo-mode copies and rendered blocks of `.jsonc` (`jsonc`), `.json5` (`json5`), `.ndjson` and `.jsonl` (`json`), and `.txt` and `.text` (`text`) files (bug 165).
+- `render.PlainView` in the library, which adds `?plain=1` to a link into a file a git host renders.
+
+### Fixed
+
+- Repo mode: a block-position citation whose copy `ds refresh` never wrote was reported `ok`, so `ds check` passed while the page showed no code under it. It is `stale` (`no copy written under the citation yet`) with `run ds refresh` as the fix, unless refresh would not write it either: a secret, a `lines=` that does not fit and a block over `max_lines` are reported as before (bug 166).
+- The caption of a `lines=a-b` copy named and linked the whole block's lines (`receiver.py:1-42`, `#L1-L42`). It names the lines shown (`receiver.py:24-36`, `#L24-L36`), wherever the block's content is the source line for line (bug 167).
+- A link into a markdown file (and reStructuredText, AsciiDoc, a notebook, an SVG, a CSV or TSV) used a bare `#L` anchor, which github.com ignores on a rendered page. Rendered captions and citations, foreign block links and `ds github comment` line links now ask for the plain view, `report.md?plain=1#L1-L14`, and the Docusaurus plugin's `sourceUrl` rewrite keeps it (bug 168).
+- A repository with no remote was named by the directory `ds` ran in, so a `git worktree` and the main checkout wrote different names into the header and every row of `.ds/ledger.tsv`, `refs.tsv` and `acks.tsv`. `ds init` and the JSON envelope of `ds audit --json` used the directory even when there was a remote (bug 169).
+- A YAML, TOML or HCL value holding a colon or an equals sign was cut at it: the scanner read every key's content again as a `key: value` line after the tier had set it to the parsed value, so `url: http://example.com:8080` was recorded, shown by `ds facts` and rendered by `ds:cfg` as `//example.com:8080`. The tier that binds a key now sets its value, once (bug 170).
+
 ## [0.1.10] - 2026-11-22
 
 A release of the `ds` binary and the `cli` module (0.1.10) and the library (0.1.8); the tier modules are unchanged. Fixes GitHub issue 9 and bugs 157 to 163: of several sentences on one line citing one id, each is now acked and checked on its own, and a directive comment that shares its line with prose binds the right sentence. This release moves the extraction rule from 1 to 5: read Upgrading first, and upgrade every machine and CI job that runs `ds` on a repository together.

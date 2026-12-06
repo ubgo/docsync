@@ -16,7 +16,7 @@ It downloads the newest `ds` release for your machine, checks it against the rel
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ubgo/docsync/main/install.sh | INSTALL_DIR=$HOME/.local/bin sh   # no sudo
-curl -fsSL https://raw.githubusercontent.com/ubgo/docsync/main/install.sh | VERSION=v0.1.10 sh                # a specific release
+curl -fsSL https://raw.githubusercontent.com/ubgo/docsync/main/install.sh | VERSION=v0.1.11 sh                # a specific release
 ```
 
 On Windows (PowerShell), which installs to `%LOCALAPPDATA%\ds` and adds it to your PATH:
@@ -102,7 +102,7 @@ config          ok    spec 1.0, prefix ds
 glob **         ok    3 files
 glob docs/**    ok    2 files
 glob README.md  WARN  matches no files
-extractors      ok    sql, python, javascript, tsx, typescript, go, hcl, toml, yaml, markdown, document, config, code, text
+extractors      ok    sql, python, javascript, tsx, typescript, go, hcl, toml, yaml, markdown, document, config, jsonc, code, text
 ledger          ok    format 2
 git             ok    HEAD 26d6cb2
 gitignore       ok    machine-local state excluded

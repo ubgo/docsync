@@ -53,7 +53,7 @@ Without one, the release installer downloads the prebuilt binary and checks it a
 curl -fsSL https://raw.githubusercontent.com/ubgo/docsync/main/install.sh | INSTALL_DIR=$HOME/.local/bin sh
 ```
 
-Pin a release in CI with `@v0.1.10` (Go) or `VERSION=v0.1.10` (installer) if you do not want `latest` to change under you. A pipeline also keeps the version it installed: `ds` never updates itself when `CI` is set, which every major CI system does, or when its output is not a terminal ([ds update](cli.md#ds-update)).
+Pin a release in CI with `@v0.1.11` (Go) or `VERSION=v0.1.11` (installer) if you do not want `latest` to change under you. A pipeline also keeps the version it installed: `ds` never updates itself when `CI` is set, which every major CI system does, or when its output is not a terminal ([ds update](cli.md#ds-update)).
 
 ## Frozen by default under CI
 
@@ -116,7 +116,7 @@ jobs:
 ```yaml
       - uses: ubgo/docsync/integrations/github@main
         with:
-          version: v0.1.10
+          version: v0.1.11
           args: --strict
 ```
 
@@ -141,7 +141,7 @@ $ GITHUB_TOKEN=x GITHUB_REPOSITORY=acme/api ds github comment --report ../report
 <!-- docsync:doc=docs/sessions.md -->
 ### docsync: `docs/sessions.md`
 
-- [line 3](https://github.com/acme/api/blob/8fcbb8a/docs/sessions.md#L3) **unacked** `sess-ttl`: sess-ttl changed (value) since this sentence was first cited
+- [line 3](https://github.com/acme/api/blob/8fcbb8a/docs/sessions.md?plain=1#L3) **unacked** `sess-ttl`: sess-ttl changed (value) since this sentence was first cited
   - still true: `ds ack sess-ttl --doc docs/sessions.md --line 3 --note '…'`; otherwise: edit the sentence at docs/sessions.md:3, then ack
 
   <details><summary>block diff</summary>
@@ -223,7 +223,7 @@ The repository root has a `.pre-commit-hooks.yaml` with two hooks. Both run the 
 ```yaml
 repos:
   - repo: https://github.com/ubgo/docsync
-    rev: ds/v0.1.10
+    rev: ds/v0.1.11
     hooks:
       - id: docsync-impact
         verbose: true

@@ -178,8 +178,10 @@ const (
 	msgClaimChanged  = "claim is about %s, which changed (%s)"
 	msgClaimEnvGone  = "claim is about %s, which is no longer defined for env=%s"
 	msgClaimDefAdded = "claim is about %[1]s: a new definition of %[1]s appeared%[2]s"
-	remedyEdit       = "edit the sentence at %s:%d, then ack"
-	remedyBroken     = "the id %s is not defined; fix the id in %s:%d or re-add the %s:def on the block it meant"
+	// msgNoCopy is a repo-mode cite with no copy under it (bug 166).
+	msgNoCopy    = "no copy written under the citation yet"
+	remedyEdit   = "edit the sentence at %s:%d, then ack"
+	remedyBroken = "the id %s is not defined; fix the id in %s:%d or re-add the %s:def on the block it meant"
 	// remedyUnrecorded is the frozen-run version. The run resolved foreign
 	// blocks from the committed snapshot, so an id absent from it may be
 	// perfectly well defined in another repo and simply not recorded yet —
@@ -251,6 +253,8 @@ const (
 	remedyNoSync         = "no sync= declared"
 	remedyRepoRemoved    = "repo removed: add %s back to the workspace or drop the reference at %s:%d"
 	remedyStale          = "the copy at %s:%d was rendered from an older %s; run `ds refresh`"
+	// remedyNoCopy: a repo-mode cite whose copy was never written (bug 166).
+	remedyNoCopy = "the copy of %s under %s:%d was never written; run `ds refresh`"
 	// remedySecretBlock: a block-position cite of a secret never renders
 	// (§12), so the fix is a different carrier, never a refresh (bug 138).
 	remedySecretBlock = "%[1]s is a secret and is never rendered; remove the %[2]s:block at %[3]s:%[4]d, or cite it with a link ([text](%[2]s:cfg?id=%[1]s)) or %[2]s:chain, which never print its value"

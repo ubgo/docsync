@@ -42,9 +42,12 @@ const ON_ERROR_THROW = 'throw';
 const ON_ERROR_KEEP = 'keep';
 // SOURCE_LINK is a relative link with a line fragment: what `ds render`
 // writes for a cited block without a permalink template. Group 1 is the
-// path, group 2 the `#Lstart-Lend` fragment. A scheme, a leading slash, or
-// a query means someone wrote the link on purpose, and it is left alone.
-const SOURCE_LINK = /^(?![a-z][a-z0-9+.-]*:)(?![/?#])([^#?]+)(#L\d+(?:-L\d+)?)$/i;
+// path, group 2 the `#Lstart-Lend` fragment, with the `?plain=1` that ds
+// writes before it for a file the host renders, such as markdown (`a.md?plain=1#L1-L3`),
+// where a line anchor works only in the plain view. A scheme, a leading
+// slash, or any other query means someone wrote the link on purpose, and it
+// is left alone.
+const SOURCE_LINK = /^(?![a-z][a-z0-9+.-]*:)(?![/?#])([^#?]+)((?:\?plain=1)?#L\d+(?:-L\d+)?)$/i;
 // Docusaurus's toc plugin appends an ESM export node built in memory, so
 // with no source position, to every page; finding one means this plugin is
 // running after the defaults. An import or export an author wrote has a

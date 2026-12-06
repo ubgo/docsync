@@ -18,6 +18,7 @@ import (
 	"github.com/ubgo/docsync/extract"
 	"github.com/ubgo/docsync/ledger"
 	"github.com/ubgo/docsync/match"
+	"github.com/ubgo/docsync/render"
 	"github.com/ubgo/docsync/workspace"
 )
 
@@ -317,7 +318,7 @@ func foreignLink(st indexState) func(b block.Block) (string, bool) {
 		}
 		for _, url := range st.WS.Repos {
 			if config.RepoName(url) == owner && pub.Commit != "" {
-				return fmt.Sprintf(foreignLinkFormat, config.CanonicalURL(url), pub.Commit, b.Pos.File, b.Pos.Start, b.Pos.End), true
+				return render.PlainView(b.Pos.File, fmt.Sprintf(foreignLinkFormat, config.CanonicalURL(url), pub.Commit, b.Pos.File, b.Pos.Start, b.Pos.End)), true
 			}
 		}
 		return "", false
@@ -355,11 +356,24 @@ func (a *App) commitsBehind(cfg config.Config, st indexState) string {
 	return fmt.Sprintf("index for %s is %d commits behind %s (workspace.stale_after_commits = %d); run `%s publish` on %s", repo, n, st.defaultBranch(), limit, a.name, st.defaultBranch())
 }
 
-// repoName is this repository's name in the workspace: the remote's last
-// path segment, else the directory name.
+// repoName is this repository's name: the remote's last path segment, else
+// the directory name of its main working tree, else the root's directory
+// name. It labels the ledger, refs and acks headers and rows, the JSON
+// envelope, and the repository's entry in a workspace index.
+//
+// The main working tree, not the root's own directory, is what names a
+// repository with no remote: the root's directory named it before, so the
+// same repository scanned from a `git worktree` and from its main checkout
+// wrote different names into three committed files, a diff of every header
+// and row over nothing (bug 169). A main checkout is named as it always was.
 func (a *App) repoName(cfg config.Config) string {
 	if url := a.vcs.RemoteURL(); url != "" {
 		return config.RepoName(url)
+	}
+	if m, ok := a.vcs.(MainCheckout); ok {
+		if name := m.MainCheckoutName(); name != "" {
+			return name
+		}
 	}
 	return repoName(a.dir, cfg)
 }

@@ -162,12 +162,12 @@ func (r *Registry) Names() []string {
 }
 
 // Default returns the root module's tiers in precedence order: markdown and
-// html, config formats, the heuristic code binder, then plain text as the
-// universal fallback. The fallback matches every path, so For never fails
+// html, document markup, config formats, JSON with comments, the heuristic
+// code binder, then plain text as the universal fallback. The fallback matches every path, so For never fails
 // with the default registry; a caller that wants "unknown files are skipped"
 // filters by scan globs first.
 func Default() *Registry {
-	return NewRegistry(Markdown{}, Document{}, Config{}, Code{}, Text{})
+	return NewRegistry(Markdown{}, Document{}, Config{}, JSONC{}, Code{}, Text{})
 }
 
 // Ext returns the lowercase extension of p including the dot, or the lowercase
@@ -194,6 +194,7 @@ func Extensions() map[string][]string {
 		Markdown{}.Name(): sortedKeys(markdownExts, htmlExts),
 		Document{}.Name(): sortedKeys(documentExts),
 		Config{}.Name():   sortedKeys(configExts),
+		JSONC{}.Name():    sortedKeys(jsoncExts),
 		Code{}.Name():     sortedKeys(codeExts),
 	}
 }
@@ -354,13 +355,20 @@ func remoteDef(d directive.Directive, id string, dpos block.Position, carrier bl
 // 162). Numbers 2 to 4 are skipped: builds before the first release stamped
 // them for what became rule 1, so a ledger carrying one reads as older.
 //
+// Rule 6 (0.1.11) changed what a YAML, TOML or HCL scalar's hash covers: its
+// whole value, where the scanner had cut a value holding a colon or an
+// equals sign at it (`http://example.com:8080` was hashed as
+// `//example.com:8080`, bug 170). It also gave `.jsonc` and `.json5` a tier
+// of their own, so a bare `ds:def` line the text tier read there is now
+// damage, and a link in a JSON value is no longer a citation (bug 164).
+//
 // The extraction cache is keyed on it, so a bump can never be served results
 // computed under the old rule, and each ack records it, so an ack made under
 // another rule is never compared as if its sentence were bound the same way.
 // Such an ack reports once (check.msgAckOtherRule) and is cleared by acking
 // the sentence again.
 // dsself:def id=rule-7y7umdv9 owner=@docsync stability=stable
-const Rule = 5
+const Rule = 6
 
 // carrierLines marks every line occupied by a standalone directive carrier —
 // a comment whose whole purpose is to anchor or cite a block.

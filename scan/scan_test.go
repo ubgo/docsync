@@ -267,7 +267,11 @@ func TestWithKeyDoesNotMutate(t *testing.T) {
 
 // keyStub is a tier that labels a separator-less line as a key, which the
 // built-in config tier never does; it pins that the default pick leaves
-// such content alone instead of blanking it.
+// such content alone instead of blanking it. Its second key is a value the
+// tier has read already, as the YAML, TOML, HCL and JSONC tiers do: the
+// scanner read every key's content again as a `key: value` line, so a value
+// holding a colon was cut at it, `http://example.com:8080` becoming
+// `//example.com:8080` (bug 170).
 type keyStub struct{}
 
 func (keyStub) Name() string        { return "keystub" }
@@ -275,9 +279,12 @@ func (keyStub) Match(p string) bool { return strings.HasSuffix(p, "k.txt") }
 func (keyStub) Extract(string, []byte, string) extract.Found {
 	b := block.Block{ID: "nosep-a2b6f8jk", Kind: block.KindKey, Pos: block.Position{Start: 1, End: 1}, Args: map[string]string{"id": "nosep-a2b6f8jk"}}
 	b.SetContent("nosep")
-	return extract.Found{Defs: []extract.Def{{Block: b}}}
+	u := block.Block{ID: "url-a2b6f8jk", Kind: block.KindKey, Pos: block.Position{Start: 2, End: 2}, Args: map[string]string{"id": "url-a2b6f8jk"}}
+	u.SetContent("http://example.com:8080")
+	return extract.Found{Defs: []extract.Def{{Block: b}, {Block: u}}}
 }
 
+// promise:key-value-never-split
 func TestApplyPick(t *testing.T) {
 	t.Parallel()
 	fsys := fstest.MapFS{
@@ -310,6 +317,9 @@ func TestApplyPick(t *testing.T) {
 	}
 	if b := got["nosep-a2b6f8jk"]; b.Content != "nosep" {
 		t.Errorf("key without separator keeps its text = %+v", b)
+	}
+	if b := got["url-a2b6f8jk"]; b.Content != "http://example.com:8080" {
+		t.Errorf("a value its tier read is read again as a line = %+v", b)
 	}
 	if b := got["bad-d5e9j3mn"]; !strings.HasPrefix(b.Content, "func B") {
 		t.Errorf("failed pick keeps the text = %+v", b)
