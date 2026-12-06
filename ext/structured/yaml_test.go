@@ -115,7 +115,7 @@ func TestYAMLEdges(t *testing.T) {
 	}
 	// Invalid YAML falls back to line mode and reports the parse failure.
 	f = tier.Extract("bad.yaml", []byte("key: [unclosed\nport: 8081   # ds:def id=port-a2b6f8jk\n"), "ds")
-	if len(f.Defs) != 1 || strings.TrimSpace(f.Defs[0].Block.Content) != "port: 8081" {
+	if len(f.Defs) != 1 || f.Defs[0].Block.Content != "8081" {
 		t.Errorf("fallback defs = %+v", f.Defs)
 	}
 	found := false
@@ -136,7 +136,7 @@ func TestYAMLEdges(t *testing.T) {
 	// Flow collections share one line; the first entry on the line wins
 	// and inner entries never end before they start.
 	f = tier.Extract("f.yaml", []byte("x: {a: 1, b: 2}   # ds:def id=flow-f7g3l5pq\nlist: [1, 2]   # ds:def id=list-g8h4m6qr\n"), "ds")
-	if len(f.Defs) != 2 || f.Defs[0].Block.Symbol != "x" || f.Defs[0].Block.Content != "x: {a: 1, b: 2}   # ds:def id=flow-f7g3l5pq" || f.Defs[1].Block.Pos != (block.Position{Start: 2, End: 2}) {
+	if len(f.Defs) != 2 || f.Defs[0].Block.Symbol != "x" || f.Defs[0].Block.Content != "{a: 1, b: 2}" || f.Defs[1].Block.Pos != (block.Position{Start: 2, End: 2}) {
 		t.Errorf("flow = %+v", f.Defs)
 	}
 	// Empty document.
@@ -171,5 +171,39 @@ func TestYAMLThroughSystem(t *testing.T) {
 	out, _, err := s.Render(context.Background(), "docs/a.md", docsync.RenderOptions{})
 	if err != nil || !strings.Contains(string(out), "```yaml\nHello\nWorld\n```") || !strings.Contains(string(out), "Port 8081.") {
 		t.Errorf("render = %s %v", out, err)
+	}
+}
+
+// TestStructuredValuesAreNotReadAgain is bug 170: the scanner read every
+// key's content as a `key: value` line, after the YAML, TOML and HCL tiers
+// had already set it to the parsed value, so a value holding a colon or an
+// equals sign was cut at it: `http://example.com:8080` was recorded, shown
+// and rendered as `//example.com:8080`. A flow collection on its key's line
+// is its value, as it always was.
+//
+// promise:key-value-never-split
+func TestStructuredValuesAreNotReadAgain(t *testing.T) {
+	t.Parallel()
+	fsys := fstest.MapFS{
+		"cfg/app.yaml": {Data: []byte("url: http://example.com:8080   # ds:def id=url-a2b6f8jk\nq: a=b   # ds:def id=eq-a2b6f8jk\nhosts: [a, b]   # ds:def id=hosts-a2b6f8jk\nm: {k: v}   # ds:def id=map-a2b6f8jk\n")},
+		"cfg/app.toml": {Data: []byte("dsn = \"pg://h:5432/db\"   # ds:def id=dsn-a2b6f8jk\n")},
+		"cfg/app.hcl":  {Data: []byte("endpoint = \"https://x:9\"   # ds:def id=ep-a2b6f8jk\n")},
+	}
+	s, err := docsync.New(docsync.WithFS(fsys), docsync.WithExtractor(YAML()), docsync.WithExtractor(TOML()), docsync.WithExtractor(HCL()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := s.Scan(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, d := range res.Defs {
+		got[d.ID] = d.Content
+	}
+	for id, want := range map[string]string{"url-a2b6f8jk": "http://example.com:8080", "eq-a2b6f8jk": "a=b", "hosts-a2b6f8jk": "[a, b]", "map-a2b6f8jk": "{k: v}", "dsn-a2b6f8jk": "pg://h:5432/db", "ep-a2b6f8jk": "https://x:9"} {
+		if got[id] != want {
+			t.Errorf("%s = %q, want %q", id, got[id], want)
+		}
 	}
 }

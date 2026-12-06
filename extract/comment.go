@@ -83,6 +83,10 @@ var Styles = map[string]Style{
 	".txt":  {Bare: true, NoStrings: true},
 	".text": {Bare: true, NoStrings: true},
 	".pkl":  {Line: []string{"//"}, BlockOpen: "/*", BlockClose: "*/"},
+	// JSON with comments, read by the jsonc tier. Plain .json takes no
+	// comments and stays in NoComments (bug 164).
+	".jsonc": {Line: []string{"//"}, BlockOpen: "/*", BlockClose: "*/"},
+	".json5": {Line: []string{"//"}, BlockOpen: "/*", BlockClose: "*/"},
 	// Go's module and workspace files take `//` like Go source. They are not
 	// merely unrecognised: a bare directive written into either one stops the
 	// whole workspace building with "unknown directive", which is how this

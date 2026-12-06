@@ -206,7 +206,7 @@ func (a *App) auditCmd() *cobra.Command {
 // rep builds an envelope for commands that do not run a check.
 func rep(a *App, ld loaded) docsync.Envelope {
 	commit, _ := a.vcs.Head()
-	return docsync.Envelope{JSONFormat: docsync.JSONFormat, GeneratedAt: a.now(), Repo: repoName(a.dir, ld.sys.Config()), Commit: commit}
+	return docsync.Envelope{JSONFormat: docsync.JSONFormat, GeneratedAt: a.now(), Repo: a.repoName(ld.sys.Config()), Commit: commit}
 }
 
 func (a *App) renameCmd() *cobra.Command {

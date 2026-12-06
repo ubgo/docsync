@@ -36,7 +36,7 @@ var codeExts = func() map[string]bool {
 		if st.Bare {
 			continue
 		}
-		if configExts[e] || markdownExts[e] || htmlExts[e] || documentExts[e] || e == ".gitignore" || e == ".dockerignore" || e == ".vue" || e == ".svelte" {
+		if configExts[e] || jsoncExts[e] || markdownExts[e] || htmlExts[e] || documentExts[e] || e == ".gitignore" || e == ".dockerignore" || e == ".vue" || e == ".svelte" {
 			continue
 		}
 		m[e] = true

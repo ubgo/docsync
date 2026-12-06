@@ -63,11 +63,12 @@ func TestTOML(t *testing.T) {
 		"ml-c4d8h2lm":     {"ml", "line1\nline2", block.Position{Start: 9, End: 11}},
 		"server-d5e9j3mn": {"server", "[server]\n# ds:def id=port-e6f2k4np\n#   owner=@ops\nport = 8081\nhosts = [\"a\", \"b\"]   # ds:def id=hosts-f7g3l5pq", block.Position{Start: 14, End: 18}},
 		"port-e6f2k4np":   {"server.port", "8081", block.Position{Start: 17, End: 17}},
-		"hosts-f7g3l5pq":  {"server.hosts", "hosts = [\"a\", \"b\"]   # ds:def id=hosts-f7g3l5pq", block.Position{Start: 18, End: 18}},
+		// A one-line collection is its value, set by the tier (bug 170).
+		"hosts-f7g3l5pq":  {"server.hosts", "[\"a\", \"b\"]", block.Position{Start: 18, End: 18}},
 		"tls-g8h4m6qr":    {"server.tls.enabled", "true", block.Position{Start: 22, End: 22}},
 		"item0-h2j5k7rs":  {"items[0]", "[[items]]\nname = \"one\"", block.Position{Start: 24, End: 25}},
 		"two-j3k6m8st":    {"items[1].name", "two", block.Position{Start: 27, End: 27}},
-		"inline-k4m7n9tu": {"items[1].inline", "inline = { a = 1, b = 2 }   # ds:def id=inline-k4m7n9tu", block.Position{Start: 28, End: 28}},
+		"inline-k4m7n9tu": {"items[1].inline", "{ a = 1, b = 2 }", block.Position{Start: 28, End: 28}},
 	}
 	for id, w := range want {
 		b, ok := find(f.Defs, id)
@@ -156,7 +157,7 @@ func TestHCL(t *testing.T) {
 		"res-a2b6f8jk":   {"resource.aws_instance.web", "resource \"aws_instance\" \"web\" {", block.Position{Start: 2, End: 15}},
 		"ami-b3c7g9kl":   {"resource.aws_instance.web.ami", "ami-123", block.Position{Start: 3, End: 3}},
 		"count-c4d8h2lm": {"resource.aws_instance.web.count", "2", block.Position{Start: 4, End: 4}},
-		"name-d5e9j3mn":  {"resource.aws_instance.web.name", "  name          = \"web-${var.env}\"   # ds:def id=name-d5e9j3mn", block.Position{Start: 5, End: 5}},
+		"name-d5e9j3mn":  {"resource.aws_instance.web.name", "web-${var.env}", block.Position{Start: 5, End: 5}},
 		"tags-e6f2k4np":  {"resource.aws_instance.web.tags", "  tags = {                    # ds:def id=tags-e6f2k4np\n    Name = \"web\"\n  }", block.Position{Start: 6, End: 8}},
 		"url-f7g3l5pq":   {"resource.aws_instance.web.url", "https://example.com", block.Position{Start: 9, End: 9}},
 		"ebs-g8h4m6qr":   {"resource.aws_instance.web.ebs_block_device", "  ebs_block_device {\n    size = 10   # ds:def id=size-h2j5k7rs\n  }", block.Position{Start: 12, End: 14}},

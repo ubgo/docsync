@@ -167,6 +167,54 @@ func (g Git) RemoteURL() string {
 	return strings.TrimSpace(string(out))
 }
 
+// MainCheckout is the optional VCS upgrade that names a repository with no
+// remote the same way from every working tree of it (bug 169). A VCS
+// without it names such a repository by its directory, as before.
+type MainCheckout interface {
+	// MainCheckoutName is the directory name of the repository's main
+	// working tree when the root is the top of a working tree, and ""
+	// when it is not (a docsync root in a subdirectory is already named
+	// the same in every working tree) or the answer is unknown.
+	MainCheckoutName() string
+}
+
+// MainCheckoutName names the main working tree from git's common
+// directory: `<main>/.git` for a worktree of a normal repository, `<name>.git`
+// for one of a bare repository.
+func (g Git) MainCheckoutName() string {
+	out, err := g.run("rev-parse", "--show-toplevel", "--git-common-dir")
+	if err != nil {
+		return ""
+	}
+	parts := strings.Split(strings.TrimSpace(string(out)), "\n")
+	if len(parts) != 2 || !sameDir(parts[0], g.Dir) {
+		return ""
+	}
+	common := filepath.FromSlash(parts[1])
+	if !filepath.IsAbs(common) {
+		// git answers relative to the directory it ran in.
+		common, _ = filepath.Abs(filepath.Join(g.Dir, common))
+	}
+	common = filepath.Clean(common)
+	if filepath.Base(common) == ".git" {
+		return filepath.Base(filepath.Dir(common))
+	}
+	return strings.TrimSuffix(filepath.Base(common), ".git")
+}
+
+// sameDir reports whether two paths name one directory, after resolving
+// symlinks, so a root reached through a link still matches git's answer.
+func sameDir(a, b string) bool {
+	resolve := func(p string) string {
+		p, _ = filepath.Abs(filepath.FromSlash(p))
+		if r, err := filepath.EvalSymlinks(p); err == nil {
+			return r
+		}
+		return p
+	}
+	return resolve(a) == resolve(b)
+}
+
 // Clone clones url into dir.
 func (g Git) Clone(url, dir string) error {
 	_, err := g.run("clone", "--quiet", "--", url, dir)

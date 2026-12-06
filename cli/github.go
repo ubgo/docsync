@@ -15,6 +15,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/ubgo/docsync"
 	"github.com/ubgo/docsync/check"
+	"github.com/ubgo/docsync/render"
 )
 
 // `ds github comment` (§24 "pull request"): one comment per doc with the
@@ -274,7 +275,10 @@ func commentBodies(rep docsync.Report, repoURL, sha string) map[string]string {
 				break
 			}
 			if f.DocRepo == "" {
-				fmt.Fprintf(&b, "- [line %d](%s/blob/%s/%s#L%d) **%s**", f.Line, repoURL, sha, doc, f.Line, f.State)
+				// A doc is usually markdown, which github.com renders
+				// and where a line anchor needs the plain view (bug 168).
+				link := render.PlainView(doc, fmt.Sprintf("%s/blob/%s/%s#L%d", repoURL, sha, doc, f.Line))
+				fmt.Fprintf(&b, "- [line %d](%s) **%s**", f.Line, link, f.State)
 			} else {
 				// Another repository's citation: a link into this one
 				// would name a file that is not here (bug 102).

@@ -141,6 +141,8 @@ func Locate(p string, src []byte, t Target) (block.Block, error) {
 			}
 			return blankBoundedEnd(lines, start), block.KindParagraph, ""
 		})
+	case (JSONC{}).Match(p):
+		return locateJSONC(lines, t)
 	case (Config{}).Match(p):
 		start := t.Line
 		if t.Symbol != "" {

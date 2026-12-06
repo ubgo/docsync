@@ -730,19 +730,17 @@ func redactSecret(b block.Block, prePick string, fromGlob bool) block.Block {
 	return b
 }
 
-// applyPick narrows a local def's content: an explicit `pick=` is applied to
-// the bound text; a config key with no pick yields its value (§10, §11).
-// A failed pick is a problem at the directive and the def keeps the bound
-// text, so references to it stay resolvable while the author fixes the
-// expression.
+// applyPick narrows a local def's content by its explicit `pick=`, applied
+// to the bound text. A config key with no pick already holds its value: the
+// tier that bound it set it (§10, §11), because only the tier knows whether
+// its content is a `key = value` line or a value it has read already; reading
+// every key's content again here as a line cut a YAML value at its first
+// colon (bug 170). A failed pick is a problem at the directive and the def
+// keeps the bound text, so references to it stay resolvable while the author
+// fixes the expression.
 func applyPick(b block.Block, opts Options, res *Result) block.Block {
 	expr := b.Args[block.KeyPick]
 	if expr == "" {
-		if b.Kind == block.KindKey && !strings.Contains(b.Content, "\n") {
-			if v, ok := pick.KeyValue(b.Content); ok {
-				b.SetContent(v)
-			}
-		}
 		return b
 	}
 	r, err := pick.PickWith(opts.Pickers, expr, b.Content)

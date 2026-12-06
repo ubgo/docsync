@@ -148,7 +148,8 @@ func TestBlockPosition(t *testing.T) {
 	if !strings.Contains(out, "**sess-save-k7m2p4xq** · [`internal/store/write.go:12-15`](../internal/store/write.go#L12-L15)\n\n```go\nfunc Save() {\n\t// legacy first\n\treturn nil\n}\n```") {
 		t.Errorf("full block:\n%s", out)
 	}
-	if !strings.Contains(out, "<details>\n<summary>**the guard** · [`internal/store/write.go:12-15`](../internal/store/write.go#L12-L15)</summary>\n\n```golang\nfunc Save() {\n```\n\n</details>") {
+	// The caption names the lines cited, 12-13, not the block's 12-15 (bug 167).
+	if !strings.Contains(out, "<details>\n<summary>**the guard** · [`internal/store/write.go:12-13`](../internal/store/write.go#L12-L13)</summary>\n\n```golang\nfunc Save() {\n```\n\n</details>") {
 		t.Errorf("collapsed fragment with comments stripped:\n%s", out)
 	}
 	if !strings.Contains(out, "[`internal/store/write.go:12-15`](../internal/store/write.go#L12-L15) · as of `9f3a1c`") {
@@ -181,7 +182,7 @@ func TestSnapshotTooLargeAndLink(t *testing.T) {
 		return "", false
 	}})
 	s := string(out)
-	if !strings.Contains(s, "**big-k7m2p4xq** · [`a.py:1-6`](L:big-k7m2p4xq)\n**big-k7m2p4xq** · [`a.py:1-6`](L:big-k7m2p4xq)\n\n```python\nx\nx\nx\n```") {
+	if !strings.Contains(s, "**big-k7m2p4xq** · [`a.py:1-6`](L:big-k7m2p4xq)\n**big-k7m2p4xq** · [`a.py:1-3`](L:big-k7m2p4xq)\n\n```python\nx\nx\nx\n```") {
 		t.Errorf("too-large then fragment:\n%s", s)
 	}
 	if !strings.Contains(s, "`````markdown\n````md\ncode\n````\n`````") {
@@ -388,7 +389,7 @@ func TestFragmentAndCloser(t *testing.T) {
 	t.Parallel()
 	ref := block.Reference{Verb: "block", ID: save.ID, Pos: block.Position{File: "d.md", Start: 3}, Carrier: block.CarrierBlock, Args: map[string]string{"id": save.ID, "lines": "1-2"}}
 	text, ok, notes := Fragment(save, ref, "ds", 0)
-	if !ok || len(notes) != 0 || !strings.Contains(text, "(internal/store/write.go#L12-L15)") || !strings.Contains(text, "```go\nfunc Save() {\n\t// legacy first\n```") {
+	if !ok || len(notes) != 0 || !strings.Contains(text, "[`internal/store/write.go:12-13`](internal/store/write.go#L12-L13)") || !strings.Contains(text, "```go\nfunc Save() {\n\t// legacy first\n```") {
 		t.Errorf("fragment = %q ok=%v notes=%v", text, ok, notes)
 	}
 	if _, ok, notes := Fragment(secret, block.Reference{ID: secret.ID, Args: map[string]string{"id": secret.ID}}, "ds", 5); ok || len(notes) != 1 {
@@ -526,5 +527,80 @@ func TestFragmentSaysWhyItSkips(t *testing.T) {
 	// The last line of the block is in range.
 	if _, ok, notes := Fragment(save, at(map[string]string{"lines": "4-4"}), "ds", 40); !ok || len(notes) != 0 {
 		t.Errorf("lines=4-4 = %v %+v", ok, notes)
+	}
+}
+
+// TestCaptionNamesTheCitedLines is bug 167: a `lines=a-b` citation renders
+// those lines, and its caption and link must name them too, not the whole
+// block: a `pick=file` def of a 42-line file cited with lines=24-36 read
+// `receiver.py:1-42`, linking `#L1-L42`. A block whose content is not the
+// source line for line (a picked value, a re-indented JSON object) keeps
+// the block's own range, since no line of the file holds what is shown.
+func TestCaptionNamesTheCitedLines(t *testing.T) {
+	t.Parallel()
+	file := def("recv-file-m5q9tz3b", "examples/receiver.py", 1, strings.TrimSuffix(strings.Repeat("x = 1\n", 42), "\n"), nil)
+	ref := func(b block.Block, lines string) block.Reference {
+		return block.Reference{Verb: "block", ID: b.ID, Pos: block.Position{File: "docs/a.md", Start: 3}, Carrier: block.CarrierBlock, Args: map[string]string{"id": b.ID, "lines": lines}}
+	}
+	text, ok, _ := Fragment(file, ref(file, "24-36"), "ds", 40)
+	if !ok || !strings.HasPrefix(text, "**recv-file-m5q9tz3b** · [`examples/receiver.py:24-36`](../examples/receiver.py#L24-L36)\n") || strings.Count(text, "x = 1") != 13 {
+		t.Errorf("file def, lines=24-36:\n%s", text)
+	}
+	// A block that starts further down shifts by its own start.
+	if text, _, _ := Fragment(save, ref(save, "2-3"), "ds", 40); !strings.Contains(text, "[`internal/store/write.go:13-14`](../internal/store/write.go#L13-L14)") {
+		t.Errorf("block at 12, lines=2-3:\n%s", text)
+	}
+	// One line is named as one line.
+	if text, _, _ := Fragment(save, ref(save, "4"), "ds", 40); !strings.Contains(text, "[`internal/store/write.go:15`](../internal/store/write.go#L15-L15)") {
+		t.Errorf("block at 12, lines=4:\n%s", text)
+	}
+	// The pretty form of a picked JSON object is not the source's lines.
+	pretty := def("obj-m5q9tz3b", "cfg/app.json", 2, "{\n  \"a\": 1,\n  \"b\": 2\n}", nil)
+	pretty.Pos.End = 3
+	if text, _, _ := Fragment(pretty, ref(pretty, "2-3"), "ds", 40); !strings.Contains(text, "[`cfg/app.json:2-3`](../cfg/app.json#L2-L3)") {
+		t.Errorf("picked object, lines=2-3:\n%s", text)
+	}
+}
+
+// TestPlainView is bug 168: github.com renders a markdown file, so a `#L`
+// anchor into one lands nowhere unless the link asks for the plain view.
+func TestPlainView(t *testing.T) {
+	t.Parallel()
+	for _, tc := range [][3]string{
+		{"docs/guide.md", "../docs/guide.md#L1-L14", "../docs/guide.md?plain=1#L1-L14"},
+		{"README.markdown", "README.markdown#L3", "README.markdown?plain=1#L3"},
+		{"docs/a.rst", "https://g/blob/abc/docs/a.rst#L2-L5", "https://g/blob/abc/docs/a.rst?plain=1#L2-L5"},
+		{"data/rows.CSV", "x.csv?ref=main#L2", "x.csv?ref=main&plain=1#L2"},
+		{"docs/guide.md", "docs/guide.md?plain=1#L2", "docs/guide.md?plain=1#L2"},
+		{"docs/guide.md", "https://site/docs/guide", "https://site/docs/guide"},
+		{"main.go", "main.go#L1-L3", "main.go#L1-L3"},
+		{"notes.txt", "notes.txt#L1", "notes.txt#L1"},
+	} {
+		if got := PlainView(tc[0], tc[1]); got != tc[2] {
+			t.Errorf("PlainView(%s, %s) = %s, want %s", tc[0], tc[1], got, tc[2])
+		}
+	}
+	// A rendered caption and a citation link both get it; a link built by
+	// the host's own Link function is left as the host wrote it.
+	doc := def("guide-m5q9tz3b", "docs/guide.md", 1, "# Guide\n\nText.", nil)
+	out, _ := Render(Input{Doc: "docs/x.md", Src: []byte("<!-- ds:block id=guide-m5q9tz3b -->\n\nSee [the guide](ds:block?id=guide-m5q9tz3b).\n"), Defs: []block.Block{doc}}, Options{})
+	if strings.Count(string(out), "guide.md?plain=1#L1-L3") != 2 {
+		t.Errorf("markdown source links:\n%s", out)
+	}
+	own, _ := Render(Input{Src: []byte("See [g](ds:block?id=guide-m5q9tz3b).\n"), Defs: []block.Block{doc}}, Options{Link: func(block.Block) string { return "https://host/guide#L1" }})
+	if !strings.Contains(string(own), "(https://host/guide#L1)") {
+		t.Errorf("host link rewritten: %s", own)
+	}
+}
+
+// TestFenceLanguages is bug 165: JSON with comments, JSON lines and plain
+// text were copied into bare fences with no highlighting.
+func TestFenceLanguages(t *testing.T) {
+	t.Parallel()
+	for file, lang := range map[string]string{"cfg/app.jsonc": "jsonc", "cfg/app.json5": "json5", "events.ndjson": "json", "events.jsonl": "json", "expected/out.txt": "text", "notes.text": "text", "cfg/app.json": "json"} {
+		b := def("x-m5q9tz3b", file, 1, "a", nil)
+		if text, _, _ := Fragment(b, block.Reference{ID: b.ID}, "ds", 40); !strings.Contains(text, "\n```"+lang+"\na\n```") {
+			t.Errorf("%s: %q", file, text)
+		}
 	}
 }

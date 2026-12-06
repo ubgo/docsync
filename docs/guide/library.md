@@ -334,7 +334,7 @@ func main() {
 ```console
 $ go build -o bin/snap ./snap
 $ bin/snap ../repo
-# docsync ledger format=2 extract=5 repo=api commit= scanned_at=2026-10-01T03:42:59Z
+# docsync ledger format=2 extract=6 repo=api commit= scanned_at=2026-10-01T03:42:59Z
 id	repo	kind	file	symbol	lines	hash	owner	stability	env	args
 savesession-73km8a3x	api	func	internal/store/session.go	SaveSession	8-11	73e47ea1f7bfc260d14e34ab7193bda9b627579dc01931009b0a17d5a0d6d86e	@auth	stable		id=savesession-73km8a3x owner=@auth
 ```
@@ -386,7 +386,7 @@ The root module is split into packages that each own one grammar or one step, so
 | `directive` | the directive grammar `ds:<verb> key=value…`, comment and link carriers, parse and format round trip |
 | `id` | ids as `<label>-<8-char suffix>`; the suffix is the identity |
 | `block` | blocks, references, kinds, carriers, stability policies, change classes |
-| `extract` | the built-in tiers (markdown, HTML, AsciiDoc, reStructuredText, config formats, heuristic code, plain text), `Locate` for `path#symbol`, and hooks for grammar tiers outside the root |
+| `extract` | the built-in tiers (markdown, HTML, AsciiDoc, reStructuredText, config formats, JSON with comments, heuristic code, plain text), `Locate` for `path#symbol`, and hooks for grammar tiers outside the root |
 | `pick` | the `pick=` schemes |
 | `sentence` | binding a citation to its sentence, list item, or table cell |
 | `scan` | walking an `fs.FS` under globs, remote `file=` defs, duplicate detection |

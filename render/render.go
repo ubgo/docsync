@@ -181,6 +181,9 @@ var langByExt = map[string]string{
 	".toml": "toml", ".json": "json", ".sh": "bash", ".bash": "bash", ".zsh": "bash", ".env": "bash", ".ini": "ini",
 	".css": "css", ".scss": "scss", ".html": "html", ".md": "markdown", ".tf": "hcl", ".hcl": "hcl", ".lua": "lua",
 	".dockerfile": "dockerfile", ".xml": "xml", ".proto": "protobuf", ".graphql": "graphql", ".dart": "dart",
+	// JSON with comments, JSON lines and plain text rendered as bare fences
+	// with no highlighting (bug 165).
+	".jsonc": "jsonc", ".json5": "json5", ".jsonl": "json", ".ndjson": "json", ".txt": "text", ".text": "text",
 }
 
 // commentRE matches one HTML comment; group 1 is its body.
@@ -569,6 +572,13 @@ func (r *renderer) blockCode(n int, d directive.Directive, id string) (string, b
 			r.note(n, "lines=%s is outside the block's %d lines", ls, len(lines))
 			return "", true
 		}
+		if b.Pos.End-b.Pos.Start+1 == len(lines) {
+			// The caption and its link name the lines shown, not the whole
+			// block: `run.py:24-36`, `#L24-L36` (bug 167). Only when the
+			// content is the source line for line; a picked value or a
+			// re-indented JSON object has no line of the file to name.
+			b.Pos.Start, b.Pos.End = b.Pos.Start+a-1, b.Pos.Start+c-1
+		}
 		lines = lines[a-1 : c]
 	}
 	if d.Args[keyStrip] == stripComments {
@@ -771,7 +781,40 @@ func (r *renderer) link(b block.Block, sha string) string {
 	}
 	rel := relativeTo(r.doc, b.Pos.File)
 	rep := strings.NewReplacer("{sha}", sha, "{file}", b.Pos.File, "{rel}", rel, "{start}", strconv.Itoa(b.Pos.Start), "{end}", strconv.Itoa(b.Pos.End))
-	return rep.Replace(r.opts.Permalink)
+	return PlainView(b.Pos.File, rep.Replace(r.opts.Permalink))
+}
+
+// renderedExts are the source types github.com (and GitLab) show rendered
+// rather than as source: markdown, other markup, notebooks, images and
+// tables. A rendered page has no line numbers, so a `#L` anchor into one
+// points nowhere unless the link asks for the plain view.
+var renderedExts = map[string]bool{
+	".md": true, ".markdown": true, ".rst": true, ".adoc": true, ".asciidoc": true,
+	".ipynb": true, ".svg": true, ".csv": true, ".tsv": true,
+}
+
+// PlainView adds `plain=1` to a link into a file of a rendered type, before
+// its `#` fragment, so a line anchor lands on the line: `notes.md#L3` is
+// `notes.md?plain=1#L3`. A link with no fragment, one already asking for the
+// plain view, or into any other file is returned as it is.
+//
+// Why: a citation of a markdown section, or a copy of a block defined in
+// a markdown file, linked `notes.md#L1-L14`, and github.com rendered the
+// page and ignored the anchor, so the link opened the top of a page with no
+// line marked (bug 168).
+func PlainView(file, url string) string {
+	i := strings.IndexByte(url, '#')
+	if i < 0 || !renderedExts[extract.Ext(file)] {
+		return url
+	}
+	base, frag := url[:i], url[i:]
+	switch {
+	case strings.Contains(base, "plain=1"):
+		return url
+	case strings.Contains(base, "?"):
+		return base + "&plain=1" + frag
+	}
+	return base + "?plain=1" + frag
 }
 
 // relativeTo returns file, a repository-relative slash path, relative to

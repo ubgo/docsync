@@ -130,9 +130,10 @@ func TestGitHubComment(t *testing.T) {
 		code := Run(append([]string{"github", "comment"}, args...), WithDir(dir), WithIO(nil, &out, &errb), WithVCS(v), WithHTTPClient(srv.Client()), WithClock(func() time.Time { return clock }))
 		return result{code, out.String(), errb.String()}
 	}
-	// Dry run prints bodies and still exits with the findings.
+	// Dry run prints bodies and still exits with the findings. A line link
+	// into a markdown doc asks for the plain view (bug 168).
 	r := runGH("--dry-run")
-	if r.code != ExitFindings || !strings.Contains(r.out, "<!-- docsync:doc=docs/sessions.md -->") || !strings.Contains(r.out, "[line 1](https://github.com/org/api/blob/feedface/docs/sessions.md#L1) **unacked** `sess-save-k7m2p4xq`") || !strings.Contains(r.out, "```diff") || !strings.Contains(r.out, "still true: `ds ack") || !strings.Contains(r.out, "fix: the id nope") {
+	if r.code != ExitFindings || !strings.Contains(r.out, "<!-- docsync:doc=docs/sessions.md -->") || !strings.Contains(r.out, "[line 1](https://github.com/org/api/blob/feedface/docs/sessions.md?plain=1#L1) **unacked** `sess-save-k7m2p4xq`") || !strings.Contains(r.out, "```diff") || !strings.Contains(r.out, "still true: `ds ack") || !strings.Contains(r.out, "fix: the id nope") {
 		t.Errorf("dry = %+v", r)
 	}
 	// Every fence is a line of its own (bug 21): the indented diff carries no trailing

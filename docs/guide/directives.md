@@ -733,7 +733,7 @@ $ ds render docs/sessions.md
 
 The guard is [`SaveSession`](../store/store.go#L15-L20). It returns early when the id is empty.
 
-**the guard** · [`store/store.go:15-20`](../store/store.go#L15-L20)
+**the guard** · [`store/store.go:15-17`](../store/store.go#L15-L17)
 
 ```go
 func (s *Store) SaveSession(ctx context.Context, sess Session) error {
@@ -747,7 +747,7 @@ The repository never holds the copy; it is produced at build time from live sour
 | Key | Meaning |
 |---|---|
 | `id` | required; the block |
-| `lines` | a fragment `a-b` or `a`, counted from 1 within the block |
+| `lines` | a fragment `a-b` or `a`, counted from 1 within the block; the caption names and links the lines shown |
 | `title` | the caption shown above a rendered block |
 | `at` | a commit: a deliberate snapshot, rendered with an "as of" badge and never flagged |
 | `translates` | `true` on a translated paragraph; see [Translations](#translations) |

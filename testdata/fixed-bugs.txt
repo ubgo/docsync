@@ -144,3 +144,10 @@
 161 a directive comment that starts a line with prose after it was read as a carrier on a line of its own: the prose was left out of every hash spanning the line, a citation or claim there bound no sentence, and a def there bound the next line instead of its own paragraph
 162 a link after a comment at the start of its line bound the sentence the comment's length further on, because its column was measured on the line with the comment and its sentence on the line without it
 163 ds sync wrote .ds/foreign.tsv with no extraction rule in its header, so it read as rule 1 whatever build wrote it
+164 a .jsonc or .json5 file had no comment style, so it fell to the text tier and a // ds:def line in it was silently not a def: no problem was reported and every citation of it was broken
+165 a repo-mode copy of a .jsonc, .json5, .ndjson, .jsonl, .txt or .text file was written in a bare fence with no language, so it rendered without highlighting
+166 repo mode: a block-position citation whose copy ds refresh never wrote was reported ok, so check passed while the page showed no code at all
+167 the caption of a lines=a-b copy named the whole block's lines and linked them (file:1-42, #L1-L42), not the lines shown
+168 a link into a markdown (or other rendered) file used a bare #L anchor, which github.com ignores on a rendered page; it needs ?plain=1
+169 a repository with no remote was named by the directory ds ran in, so a git worktree and the main checkout wrote different names into the ledger, refs and acks headers and rows; ds init and the JSON envelope ignored the remote as well
+170 the scanner read every key's content again as a key: value line after the YAML, TOML and HCL tiers had set it to the parsed value, so a value holding a colon or an equals sign was cut at it (http://example.com:8080 became //example.com:8080)

@@ -29,7 +29,7 @@ func TestGitHubCommentDryRunNeedsNoEnvironment(t *testing.T) {
 		return result{code, out.String(), errb.String()}
 	}
 	r := runGH(v, "--dry-run")
-	if r.code != ExitFindings || !strings.Contains(r.out, "https://github.com/"+placeholderRepo+"/blob/abc1234/docs/sessions.md#L1") || !strings.Contains(r.err, "links use "+placeholderRepo) {
+	if r.code != ExitFindings || !strings.Contains(r.out, "https://github.com/"+placeholderRepo+"/blob/abc1234/docs/sessions.md?plain=1#L1") || !strings.Contains(r.err, "links use "+placeholderRepo) {
 		t.Errorf("dry run, no environment = %+v", r)
 	}
 	withOrigin := v

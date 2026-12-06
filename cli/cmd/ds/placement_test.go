@@ -83,7 +83,7 @@ func placementFormats() []string {
 // structuredValue maps each structured tier the binary ships to the way a
 // key is given a value in its format. Built from structured.All(), so a
 // structured tier added there must be given one here or the test fails.
-var structuredValue = map[string]string{"yaml": ": ", "toml": " = ", "hcl": " = "}
+var structuredValue = map[string]string{"yaml": ": ", "toml": " = ", "hcl": " = ", "jsonc": ": "}
 
 // placements generates every position for one file name from its row in
 // the carrier tables. tier is the tier the binary routes it to.
@@ -118,7 +118,8 @@ func placements(name, tier string) []placement {
 	if sep, ok := structuredValue[tier]; ok {
 		// A parsed YAML, TOML or HCL file is configuration: its values are
 		// data and are not read for links, only its comments are (left as
-		// it was when bug 142 made comments carriers). A YAML plain value
+		// it was when bug 142 made comments carriers). A JSONC file is the
+		// same (bug 164). A YAML plain value
 		// is a valid file too; a bare TOML or HCL one is not, and is read
 		// line by line through the fallback tier, so it is not generated.
 		out = append(out, placement{pos: "string value", src: "x" + sep + "\"" + placementLink + "\"\n", rule: neverBinds})
@@ -190,7 +191,7 @@ func placements(name, tier string) []placement {
 // a link in a comment or a string literal is a citation, and one in bare
 // code is read too; a whole-line directive is one only in a comment, never
 // in a string; formats with no comment syntax hold data, not citations;
-// the values of a parsed YAML, TOML or HCL file are data.
+// the values of a parsed YAML, TOML, HCL or JSONC file are data.
 //
 // promise:string-holds-no-directive
 func TestDirectivePlacement(t *testing.T) {

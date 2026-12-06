@@ -96,7 +96,7 @@ func (a *App) initCmd() *cobra.Command {
 				cfg.Scan.Docs = []string{"**/*.md"}
 			}
 			commit, _ := a.vcs.Head()
-			h := ledger.Header{Format: ledger.Format, Extract: extract.Rule, Repo: repoName(a.dir, cfg), Commit: commit, ScannedAt: a.now()}
+			h := ledger.Header{Format: ledger.Format, Extract: extract.Rule, Repo: a.repoName(cfg), Commit: commit, ScannedAt: a.now()}
 			files := []struct {
 				name string
 				data []byte

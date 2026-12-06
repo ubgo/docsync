@@ -937,6 +937,23 @@ func (r *runner) idReference(ref block.Reference, base Finding) {
 		}
 		shown = b - a + 1
 	}
+	// A repo-mode page owes a copy under every block-position cite. One that
+	// `ds refresh` never wrote has no region, so the comparison below had
+	// nothing to compare and the cite passed as ok while github.com showed
+	// no code at all (bug 166). It is stale until refresh writes it, unless
+	// refresh would not write it either (a secret, a bad range: reported
+	// above), or would write a caption with no code because the block is
+	// over the line cap, which too-large below reports as the thing to fix.
+	if owesCopy && !repoCopy && shown <= r.in.Opts.MaxLines {
+		if _, ok, _ := render.Fragment(WithPublishedBody(def, r.in.Opts.BodyAt), ref, r.in.Prefix, r.in.Opts.MaxLines); ok {
+			f := base
+			f.State = StateStale
+			f.Message = msgNoCopy
+			f.Remedy = Remedy{Fix: fmt.Sprintf(remedyNoCopy, def.ID, ref.Pos.File, ref.Pos.Start)}
+			r.emit(f)
+			return
+		}
+	}
 	// Repo-mode copies (§9.2): the closer's hash says which block the copy
 	// was rendered from; the text says whether a hand touched it.
 	if repoCopy {

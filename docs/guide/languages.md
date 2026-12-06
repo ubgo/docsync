@@ -26,6 +26,7 @@ ds init
 | dotenv | `.env`, `*.env`, `.tpl` | `config` | `NAME` | `#` |
 | Java properties | `.properties` | `config` | `"server.port"` (quoted) | `#` or `!` |
 | Other config | `.conf`, `.editorconfig` | `config` | by line | `#` |
+| JSON with comments | `.jsonc`, `.json5` | `jsonc` | key path, `server.port`; elements, `workers[0]` | `//` or `/* … */` |
 | Rust, Kotlin, Ruby, PHP | `.rs`, `.kt`, `.rb`, `.php` | `code` (heuristic) | `fn`, `struct`, `const`, `fun`, `def`, `function` | `//`; `#` for Ruby |
 | C, C++, C#, Java, Swift, Scala, Dart, Zig | `.c`, `.h`, `.cpp`, `.cs`, `.java`, `.swift`, `.scala`, `.dart`, `.zig` | `code` (heuristic) | by line | `//` |
 | Shell, Perl, R, Elixir, Nix | `.sh`, `.bash`, `.zsh`, `.pl`, `.r`, `.ex`, `.exs`, `.nix` | `code` (heuristic) | shell functions (`deploy() {`, `function deploy`), else by line | `#` |
@@ -45,13 +46,13 @@ ds init
 ```
 $ ds doctor
 …
-extractors     ok    sql, python, javascript, tsx, typescript, go, hcl, toml, yaml, markdown, document, config, code, text
+extractors     ok    sql, python, javascript, tsx, typescript, go, hcl, toml, yaml, markdown, document, config, jsonc, code, text
 …
 ```
 
-The syntax tiers parse the file with a real grammar, so a def binds exactly one declaration. The structured tiers parse YAML, TOML and HCL and bind a key. The `config` tier reads line-oriented config. The `code` tier is a heuristic for every other language with a comment syntax: it recognises common declaration shapes, matches braces, and otherwise binds up to the next blank line. The `text` tier reads everything else.
+The syntax tiers parse the file with a real grammar, so a def binds exactly one declaration. The structured tiers parse YAML, TOML and HCL and bind a key. The `config` tier reads line-oriented config, and the `jsonc` tier reads JSON with comments and binds a JSON value. The `code` tier is a heuristic for every other language with a comment syntax: it recognises common declaration shapes, matches braces, and otherwise binds up to the next blank line. The `text` tier reads everything else.
 
-Where a link `[x](ds:…)` is read: in a comment it is a citation in every tier, YAML, TOML and HCL included, because a comment is the primary carrier. In code, a link inside a string literal is a citation too, because strings hold prose such as help text, errors and UI text; a whole-line directive inside a string is not one, because that is fixture or example text. The values of a parsed YAML, TOML or HCL file are data and are not read for links. In JSON, CSV and `go.sum` nothing is a citation (see [below](#json-csv-and-other-files-without-comments)).
+Where a link `[x](ds:…)` is read: in a comment it is a citation in every tier, YAML, TOML and HCL included, because a comment is the primary carrier. In code, a link inside a string literal is a citation too, because strings hold prose such as help text, errors and UI text; a whole-line directive inside a string is not one, because that is fixture or example text. The values of a parsed YAML, TOML or HCL file, and of a JSONC file, are data and are not read for links. In JSON, CSV and `go.sum` nothing is a citation (see [below](#json-csv-and-other-files-without-comments)).
 
 ## Two ways to create a def
 
@@ -900,6 +901,81 @@ y = 2
 
 Caveat: put the directive on the line above the key, not at the end of it, in any format whose parser does not accept a comment after a value. Java `.properties` files treat everything after the separator as the value, so a trailing `# ds:def id=…` (what `ds def` writes there) becomes part of the value for Java; many INI parsers behave the same. Write those defs by hand on the line above, as in the properties example.
 
+## JSON with comments: JSONC and JSON5
+
+<!-- doctest
+mkdir ../jsonc
+cd ../jsonc
+git init -q -b main .
+ds init
+-->
+
+Comment: `//` or `/* … */`. Tier: `jsonc`. Files: `.jsonc` and `.json5`; plain `.json` takes no comments (see [below](#json-csv-and-other-files-without-comments)). `ds def` writes the directive on its own line above the value. Start with:
+
+```jsonc file=cfg/app.jsonc
+{
+  // The HTTP server.
+  "server": {
+    "port": 8081,
+    "url": "http://example.com:8080",
+    "hosts": ["a.example.com", "b.example.com"]
+  },
+  "workers": [
+    { "name": "mailer", "threads": 2 }
+  ]
+}
+```
+
+```
+$ ds def cfg/app.jsonc#server.port
+server-port-k2m4n6p8
+$ ds def cfg/app.jsonc#server.url
+server-url-q3r5s7t9
+$ ds def cfg/app.jsonc#server
+server-v4w6x8y2
+$ ds def 'cfg/app.jsonc#workers[0]'
+workers-0-z5a7b9c3
+$ ds def cfg/app.jsonc:1 --label app-config
+app-config-d6e8f2g4
+$ cat cfg/app.jsonc
+// ds:def id=app-config-d6e8f2g4
+{
+  // The HTTP server.
+  // ds:def id=server-v4w6x8y2
+  "server": {
+    // ds:def id=server-port-k2m4n6p8
+    "port": 8081,
+    // ds:def id=server-url-q3r5s7t9
+    "url": "http://example.com:8080",
+    "hosts": ["a.example.com", "b.example.com"]
+  },
+  "workers": [
+    // ds:def id=workers-0-z5a7b9c3
+    { "name": "mailer", "threads": 2 }
+  ]
+}
+$ ds scan
+1 files, 5 defs, 0 refs, 0 problems, 0 skipped
+$ ds find --file cfg/
+app-config-d6e8f2g4   span  cfg/app.jsonc:2-16     cited by 0
+server-v4w6x8y2       key   cfg/app.jsonc:5-11     cited by 0
+server-port-k2m4n6p8  key   cfg/app.jsonc:7-7      cited by 0
+server-url-q3r5s7t9   key   cfg/app.jsonc:9-9      cited by 0
+workers-0-z5a7b9c3    key   cfg/app.jsonc:14-14    cited by 0
+$ ds facts
+ID                    VALUE                               WHERE             CITED BY
+server-port-k2m4n6p8  8081                                cfg/app.jsonc:7   0
+server-url-q3r5s7t9   http://example.com:8080             cfg/app.jsonc:9   0
+workers-0-z5a7b9c3    { "name": "mailer", "threads": 2 }  cfg/app.jsonc:14  0
+```
+
+- A member binds from its key to the end of its value: a scalar binds its line and its value is a fact (a string without its quotes), and an object or array binds every line of it. An object or array written on one line is a fact too, its text as written.
+- The symbol is the key path, `server.port`; array elements are named by index, `workers[0]`; a key holding a dot, a quote or a bracket is quoted, `"a.b"`. A bare key (`#port`) finds the first member with that key.
+- A def above the top-level object or array binds all of it. It has no name, so `ds def path:1` reaches it, and `--label` names its id.
+- A def whose first JSON below is a closing bracket reports `ds:def cannot bind the declaration below it` rather than binding the next value further down, and a def in a file whose structure is broken reports the line where it breaks.
+- A trailing directive you write yourself (`"port": 8081, // ds:def id=…`) binds the value on its line.
+- The values are data: a `[x](ds:…)` link is a citation in a comment and nowhere else, so a string value that mentions docsync is never read as one.
+
 ## Other code: Rust, Kotlin, Ruby, PHP, C, Java, shell, Dockerfile, Makefile and more
 
 <!-- doctest
@@ -1359,7 +1435,7 @@ git init -q -b main .
 ds init
 -->
 
-JSON (`.json`, `.jsonl`, `.ndjson`, `.geojson`, `.webmanifest`), CSV and TSV, and `go.sum` have no comment syntax, so no directive can go inside them. `ds def` refuses:
+JSON (`.json`, `.jsonl`, `.ndjson`, `.geojson`, `.webmanifest`), CSV and TSV, and `go.sum` have no comment syntax, so no directive can go inside them (JSON with comments, `.jsonc` and `.json5`, does take them: see [above](#json-with-comments-jsonc-and-json5)). `ds def` refuses:
 
 ```json file=doc/app.json
 {"server": {"port": 8081}}
